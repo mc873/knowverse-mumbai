@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>KNOWVERSE — Mumbai City Competition</title>
+<style>
+:root{--gold:#ffd36e;--glass:rgba(12,18,43,.86);--muted:#c9cce0}
+*{box-sizing:border-box}body{margin:0;background:#09122d;color:#fff;font-family:system-ui,Segoe UI,sans-serif;overflow:hidden}
+#world{position:fixed;inset:0}canvas{display:block}.hud{position:fixed;inset:0;padding:14px;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+.top{display:flex;justify-content:space-between;gap:8px;align-items:start}.pill{background:var(--glass);border:1px solid #ffffff30;border-radius:999px;padding:9px 12px;font-size:12px;backdrop-filter:blur(10px)}.brand{font-weight:950;letter-spacing:.15em}
+.panel{pointer-events:auto;background:var(--glass);border:1px solid #ffffff30;border-radius:19px;padding:15px;width:min(100%,480px);margin:0 auto 6px;backdrop-filter:blur(14px);box-shadow:0 12px 40px #0007}
+h1{font-size:clamp(24px,6vw,34px);line-height:1.05;margin:4px 0 8px}p{color:var(--muted);font-size:14px;line-height:1.45;margin:6px 0 12px}.eyebrow{font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:var(--gold);font-weight:850}
+button{border:0;border-radius:12px;padding:12px;background:var(--gold);color:#211b32;font-weight:850;cursor:pointer;min-height:44px}.secondary{background:#ffffff17;color:white;border:1px solid #ffffff35}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{flex:1}.locations{display:grid;grid-template-columns:1fr 1fr;gap:8px}.locations button,.answers button{background:#ffffff15;color:white;border:1px solid #ffffff35;text-align:left}.answers{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hidden{display:none!important}.stats{display:flex;gap:7px;flex-wrap:wrap}.stat{font-size:12px;background:#ffffff14;border:1px solid #ffffff25;border-radius:10px;padding:7px 9px}.feedback{min-height:20px;color:var(--gold);font-size:12px;margin-top:8px}.small{font-size:11px;color:#b8bdd3}.bar{height:5px;background:#ffffff25;border-radius:9px;overflow:hidden;margin:8px 0}.bar span{display:block;height:100%;background:var(--gold);width:100%;transition:width 1s linear}
+@media(min-width:750px){.hud{padding:22px}.panel{margin:0 0 10px 12px}.top{width:100%}}
+</style></head>
+<body>
+<div id="world"></div>
+<div class="hud">
+ <div class="top"><div class="pill"><div class="brand">KNOWVERSE</div><div class="small">MUMBAI CITY COMPETITION</div></div><div class="pill" id="scorePill">⭐ 0 points</div></div>
+ <section class="panel" id="home"><div class="eyebrow">First city • Mumbai</div><h1>Become the Mumbai Champion.</h1><p>Explore a 3D Mumbai map, choose a landmark and compete in quick knowledge quests. Every correct answer earns points.</p><div class="stats"><span class="stat">🏙️ 3D city map</span><span class="stat">🧠 Knowledge quests</span><span class="stat">🏆 City leaderboard</span></div><br><button id="enter">Enter Mumbai</button><p class="small">Prototype: sample landmarks, questions and leaderboard. Online multiplayer is not connected yet.</p></section>
+ <section class="panel hidden" id="map"><div class="eyebrow">Choose your landmark</div><h1>Mumbai Explorer Map</h1><p>Select a location to begin its challenge.</p><div class="locations"><button data-place="Gateway of India">🏛️ Gateway of India</button><button data-place="CSMT">🚉 CSMT</button><button data-place="Marine Drive">🌊 Marine Drive</button><button data-place="Elephanta Caves">🗿 Elephanta Caves</button></div><div class="feedback" id="mapFeedback"></div></section>
+ <section class="panel hidden" id="quiz"><div class="eyebrow" id="placeLabel">Landmark challenge</div><h1 id="qTitle">Question</h1><p id="qIntro">Answer correctly to score.</p><div class="stats"><span class="stat" id="qCount">Question 1/3</span><span class="stat" id="timerLabel">⏱ 20 sec</span><span class="stat" id="pointsLabel">⭐ 0</span></div><div class="bar"><span id="timerBar"></span></div><div class="answers" id="answers"></div><div class="feedback" id="quizFeedback"></div><br><button class="secondary" id="backMap">Back to map</button></section>
+ <section class="panel hidden" id="result"><div class="eyebrow">Challenge finished</div><h1 id="resultTitle">Quest complete!</h1><p id="resultText"></p><div class="stats"><span class="stat" id="earned">⭐ +0 points</span><span class="stat" id="total">🏆 Total: 0</span></div><br><div class="actions"><button id="nextPlace">Choose another landmark</button><button class="secondary" id="leaderboardBtn">Leaderboard</button></div></section>
+ <section class="panel hidden" id="leaderboard"><div class="eyebrow">Mumbai city rankings</div><h1>City leaderboard</h1><p>Prototype leaderboard with example players. Real accounts and online rankings will be added in the multiplayer phase.</p><div id="ranks"></div><br><button id="backResult">Back</button></section>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const root=document.querySelector('#world'),scene=new THREE.Scene();scene.background=new THREE.Color(0x8bc9ed);scene.fog=new THREE.Fog(0x8bc9ed,28,85);
+const camera=new THREE.PerspectiveCamera(53,innerWidth/innerHeight,.1,120);camera.position.set(0,11,24);camera.lookAt(0,2,0);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe9f6ff,0x42536e,2.1));const sun=new THREE.DirectionalLight(0xffedc7,2.2);sun.position.set(-9,16,8);scene.add(sun);
+const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.83});
+const ocean=new THREE.Mesh(new THREE.PlaneGeometry(120,120),mat(0x2786ae));ocean.rotation.x=-Math.PI/2;ocean.position.y=-.2;scene.add(ocean);
+const city=new THREE.Group();scene.add(city);
+const island=new THREE.Mesh(new THREE.CylinderGeometry(12,10,1.3,48),mat(0x4e9c78));island.position.y=.2;city.add(island);
+const ground=new THREE.Mesh(new THREE.CylinderGeometry(11.95,10,.18,48),mat(0x91c77d));ground.position.y=.92;city.add(ground);
+function block(x,z,w,d,h,color){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));m.position.set(x,1+h/2,z);city.add(m);return m}
+for(let i=0;i<38;i++){let x=(Math.random()-.5)*19,z=(Math.random()-.5)*16;if(Math.abs(x)<2&&Math.abs(z)<2)continue;let h=1+Math.random()*5;block(x,z,.65+Math.random()*.7,.7+Math.random()*.7,h,[0xe7b38b,0xd5d9e2,0xf1d2a6,0xc7b6dc][i%4])}
+function tower(x,z,h,c){block(x,z,1.4,1.4,h,c);let roof=new THREE.Mesh(new THREE.ConeGeometry(.9,.8,4),mat(0xf4c46b));roof.position.set(x,1+h+.35,z);city.add(roof)}
+tower(-4,-2,4,0xf0b5a5);tower(4,-3,6,0xd9c5ad);tower(1,4,3,0xe3a99d);
+// Gateway-inspired arch landmark
+const arch=new THREE.Group();const stone=mat(0xd8b78c);for(let x of [-.9,.9]){let p=new THREE.Mesh(new THREE.BoxGeometry(.42,2.8,.45),stone);p.position.set(x,2.4,5);arch.add(p)}
+let lintel=new THREE.Mesh(new THREE.BoxGeometry(2.2,.45,.48),stone);lintel.position.set(0,3.8,5);arch.add(lintel);let curve=new THREE.Mesh(new THREE.TorusGeometry(.68,.18,8,24,Math.PI),stone);curve.position.set(0,2.9,5);arch.add(curve);city.add(arch);
+const labelCanvas=document.createElement('canvas');labelCanvas.width=512;labelCanvas.height=120;let cx=labelCanvas.getContext('2d');cx.fillStyle='#fff';cx.font='bold 58px system-ui';cx.textAlign='center';cx.fillText('MUMBAI',256,78);const label=new THREE.Mesh(new THREE.PlaneGeometry(5,1.2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(labelCanvas),transparent:true}));label.position.set(0,8,0);city.add(label);
+const clouds=[];for(let i=0;i<16;i++){let g=new THREE.Group();for(let j=0;j<4;j++){let s=new THREE.Mesh(new THREE.SphereGeometry(.7+Math.random()*.5,12,10),mat(0xf5fbff));s.position.set((Math.random()-.5)*1.4,Math.random()*.4,(Math.random()-.5));g.add(s)}g.position.set((Math.random()-.5)*40,3+Math.random()*10,(Math.random()-.5)*30);scene.add(g);clouds.push(g)}
+const data={
+"Gateway of India":[["In which year was the Gateway of India completed?","1924","1857","1947","1911",0],["The Gateway of India faces which body of water?","Arabian Sea","Bay of Bengal","Indian Ocean","Pacific Ocean",0],["The monument was built to commemorate the visit of which British monarch?","King George V","Queen Victoria","King Edward VIII","King Charles III",0]],
+"CSMT":[["Chhatrapati Shivaji Maharaj Terminus is famous for which style?","Victorian Gothic Revival","Mughal","Dravidian","Art Deco",0],["CSMT is recognized as a UNESCO what?","World Heritage Site","National Park","Biosphere Reserve","Tiger Reserve",0],["Which railway company originally built the station?","Great Indian Peninsula Railway","Western Railway","Central Railway","Konkan Railway",0]],
+"Marine Drive":[["Marine Drive curves along which Mumbai waterfront?","Back Bay","Thane Creek","Vasai Creek","Powai Lake",0],["Marine Drive is popularly nicknamed what?","Queen's Necklace","Golden Mile","Blue Ribbon","Palm Crescent",0],["Which sea borders Marine Drive?","Arabian Sea","Red Sea","Caspian Sea","Andaman Sea",0]],
+"Elephanta Caves":[["The Elephanta Caves are especially known for rock-cut what?","Temples and sculptures","Modern paintings","Wooden forts","Stepwells",0],["The caves are on an island in which harbour?","Mumbai Harbour","Chilika Lake","Kutch Gulf","Gulf of Mannar",0],["The famous Trimurti sculpture represents which deity?","Shiva","Vishnu","Brahma","Indra",0]]
+};
+let score=0,place='',qi=0,earned=0,timer=null,timeLeft=20;
+const $=id=>document.getElementById(id);const screens=['home','map','quiz','result','leaderboard'];function show(s){screens.forEach(x=>$(x).classList.toggle('hidden',x!==s))}
+function updateScore(){$('scorePill').textContent='⭐ '+score+' points'}
+$('enter').onclick=()=>show('map');
+document.querySelectorAll('[data-place]').forEach(b=>b.onclick=()=>startPlace(b.dataset.place));
+function startPlace(p){place=p;qi=0;earned=0;show('quiz');renderQ()}
+function renderQ(){clearInterval(timer);let q=data[place][qi];$('placeLabel').textContent=place+' • Knowledge challenge';$('qTitle').textContent=q[0];$('qIntro').textContent='Choose the correct answer. You have 20 seconds.';$('qCount').textContent=`Question ${qi+1}/3`;$('pointsLabel').textContent='⭐ '+earned;$('quizFeedback').textContent='';$('answers').innerHTML='';q.slice(1,5).forEach((a,i)=>{let b=document.createElement('button');b.textContent=a;b.onclick=()=>answer(i);$('answers').appendChild(b)});timeLeft=20;$('timerLabel').textContent='⏱ 20 sec';$('timerBar').style.width='100%';timer=setInterval(()=>{timeLeft--;$('timerLabel').textContent='⏱ '+timeLeft+' sec';$('timerBar').style.width=(timeLeft/20*100)+'%';if(timeLeft<=0){clearInterval(timer);answer(-1)}},1000)}
+function answer(i){if(!timer)return;clearInterval(timer);let q=data[place][qi],correct=i===q[5];if(correct){let pts=100+timeLeft*5;earned+=pts;score+=pts;$('quizFeedback').textContent='Correct! +'+pts+' points.'}else $('quizFeedback').textContent='Not quite. Correct answer: '+q[q[5]+1]+'.';updateScore();Array.from($('answers').children).forEach(b=>b.disabled=true);setTimeout(()=>{qi++;if(qi<3)renderQ();else finish()},1100);timer=null}
+function finish(){$('resultTitle').textContent=earned>=300?'Brilliant explorer!':'Challenge completed!';$('resultText').textContent=`You completed ${place}. You earned ${earned} points in this challenge.`;$('earned').textContent='⭐ +'+earned+' points';$('total').textContent='🏆 Total: '+score;show('result')}
+$('nextPlace').onclick=()=>show('map');$('leaderboardBtn').onclick=()=>{let list=[['Aarav',1280],['Mira',1160],['Kabir',980],['You',score],['Anaya',760]].sort((a,b)=>b[1]-a[1]);$('ranks').innerHTML=list.map((r,i)=>`<div class="stat" style="display:flex;justify-content:space-between;margin:6px 0"><b>#${i+1} ${r[0]}</b><span>${r[1]} pts</span></div>`).join('');show('leaderboard')};$('backResult').onclick=()=>show('result');$('backMap').onclick=()=>{clearInterval(timer);show('map')};
+const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);let t=clock.getElapsedTime();city.rotation.y=Math.sin(t*.16)*.08;city.position.y=Math.sin(t*.8)*.12;clouds.forEach((c,i)=>{c.position.x+=.003+(i%3)*.0007;if(c.position.x>25)c.position.x=-25});renderer.render(scene,camera)}animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
